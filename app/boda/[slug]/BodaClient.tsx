@@ -93,6 +93,8 @@ export default function BodaClient({ slug }: { slug: string }) {
   const [customStr, setCustomStr] = useState("");
   const [nombre, setNombre] = useState("");
   const [mensajeRegalo, setMensajeRegalo] = useState("");
+  // regreso del pago (?pago=ok&c=id): monto confirmado para el agradecimiento
+  const [pagoMonto, setPagoMonto] = useState<number | null>(null);
   const [activeSection, setActiveSection] = useState("portada");
 
   // RSVP state
@@ -127,6 +129,15 @@ export default function BodaClient({ slug }: { slug: string }) {
     setPareja(p);
     const { data: f } = await supabase.from("fondos").select("*").eq("pareja_id", p.id).order("orden");
     setFondos(f || []);
+    // regreso del pago de Recurrente (?pago=ok&c=id): abrir el agradecimiento
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get("pago") === "ok" && !demo) {
+        // la URL queda limpia: al recargar no se repite el agradecimiento
+        try { history.replaceState(null, "", window.location.pathname + "#regalos"); } catch {}
+        mostrarGracias(f || [], qs.get("c") || "", p);
+      }
+    } catch { /* sin parámetros: flujo normal */ }
     // link personalizado: ?i=token identifica a la persona y su invitación
     try {
       const token = new URLSearchParams(window.location.search).get("i");
@@ -356,6 +367,37 @@ export default function BodaClient({ slug }: { slug: string }) {
     }
   }
 
+  /** Agradecimiento al volver del pago: abre la ventana del regalo en
+      estado "ok" con el monto real. Si el webhook del banco aún no marcó la
+      contribución como pagada, muestra "Procesando" y reintenta unos
+      segundos antes de agradecer de todos modos (Recurrente solo regresa a
+      success_url cuando el cobro ya se hizo). */
+  async function mostrarGracias(lista: any[], contribId: string, p: any) {
+    const abrir = (idx: number, monto: number | null, ok: boolean) => {
+      setSelected(Math.max(0, idx));
+      setPagoMonto(monto);
+      setOpen(true);
+      setPayState(ok ? "ok" : "pend");
+      if (ok && p?.confeti_regalo) fireConfetti();
+      setActiveSection("regalos");
+    };
+    if (!contribId) { abrir(0, null, true); return; }
+    let idx = 0; let monto: number | null = null;
+    for (let i = 0; i < 8; i++) {
+      let j: any = null;
+      try { j = await (await fetch(`/api/aportes/estado?c=${encodeURIComponent(contribId)}`)).json(); } catch { j = null; }
+      if (j && !j.error) {
+        const k = lista.findIndex((x) => x.id === j.fondo_id);
+        idx = k >= 0 ? k : 0;
+        monto = j.monto || null;
+        if (j.estado === "pagado") { abrir(idx, monto, true); loadData(); return; }
+      }
+      if (i === 0) abrir(idx, monto, false);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    abrir(idx, monto, true);
+  }
+
   function openGift(i: number) {
     const g = fondos[i];
     setSelected(i);
@@ -366,7 +408,7 @@ export default function BodaClient({ slug }: { slug: string }) {
     setOpen(true);
   }
   function closeGift() {
-    setOpen(false); setPayState("choose"); setNombre(""); setMensajeRegalo(""); setCustomStr("");
+    setOpen(false); setPayState("choose"); setNombre(""); setMensajeRegalo(""); setCustomStr(""); setPagoMonto(null);
   }
 
   async function handlePay() {
@@ -1006,7 +1048,7 @@ export default function BodaClient({ slug }: { slug: string }) {
                   <div className="state-view">
                     <div className="state-ico ok">✓</div>
                     <h3>¡Gracias por tu regalo!</h3>
-                    <p>Tu aporte de <strong>{fmtQ(gross)}</strong> va en camino a {nombresTxt}.</p>
+                    <p>{(pagoMonto ?? gross) > 0 ? <>Tu aporte de <strong>{fmtQ(pagoMonto ?? gross)}</strong> va en camino a {nombresTxt}.</> : <>Tu aporte va en camino a {nombresTxt}.</>}</p>
                     <div className="gracias" style={{ color: accent, whiteSpace: "pre-line" }}>“{pareja.mensaje_gracias || pl("Con todo nuestro amor, gracias por ser parte de este momento tan especial.", "Con todo mi cariño, gracias por ser parte de este momento tan especial.")}”</div>
                     <button className="pay-btn" onClick={closeGift}>Volver a la invitación</button>
                   </div>
