@@ -90,7 +90,8 @@ export async function POST(req: Request) {
           currency: "GTQ",
           quantity: 1,
         }],
-        success_url: `${invUrl}?pago=ok#regalos`,
+        // ?c= deja que la invitación muestre el agradecimiento con el monto y el regalo
+        success_url: `${invUrl}?pago=ok&c=${contrib.id}#regalos`,
         cancel_url: `${invUrl}#regalos`,
         metadata: { contribucion_id: contrib.id, fondo_id: fondo.id },
       }),
