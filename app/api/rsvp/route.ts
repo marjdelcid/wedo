@@ -108,6 +108,9 @@ export async function POST(req: Request) {
 
     const grupal = (inv.miembros || []).length > 1 && Array.isArray(quienes);
     const seleccion = grupal ? miembros.filter((m: any) => quienes.includes(m.token)) : miembros;
+    if (asistencia === "si" && seleccion.length === 0) {
+      return NextResponse.json({ error: "Marca al menos a una persona que asistirá." }, { status: 400 });
+    }
     const asistentes = asistencia === "si" ? seleccion.map((m: any) => m.nombre || "Acompañante") : [];
     const fila = {
       asistencia,

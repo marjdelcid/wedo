@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getEventType, rutaInvitacion } from "../lib/eventTypes";
 import { elegirPareja, setEventoActivoId } from "../lib/eventoActivo";
+import { personasRsvp } from "../lib/rsvpConteo";
 import "../app-ui.css";
 
 const AVA_COLORS = [
@@ -225,7 +226,7 @@ export default function Dashboard() {
   const confirmados = rsvpSi.length;
   const pendientes = Math.max(0, invitados.length - rsvps.length);
   // personas (no invitaciones): usa la lista de asistentes si existe
-  const personasPax = (r: any) => (Array.isArray(r.asistentes) && r.asistentes.length ? r.asistentes.length : (r.acompanantes || 0) + 1);
+  const personasPax = (r: any) => personasRsvp(r, invitados.find((i) => i.id === r.invitado_id));
   const personasConfirmadas = rsvpSi.reduce((s, r) => s + personasPax(r), 0);
   const rsvpNo = rsvps.filter((r) => r.asistencia !== "si");
   const rsvpConMsj = rsvps.filter((r) => r.mensaje);

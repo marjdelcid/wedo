@@ -115,6 +115,8 @@ export default function BodaClient({ slug }: { slug: string }) {
   const [rYo, setRYo] = useState<any>(null);
   const [rMas1, setRMas1] = useState("");
   const [rQuienes, setRQuienes] = useState<Record<string, boolean>>({});
+  // grupo que dice "sí" sin marcar a nadie: el servidor lo rechaza
+  const sinQuienes = rsvpForm.asistencia === "si" && (rInv?.miembros || []).length > 1 && !Object.values(rQuienes).some(Boolean);
   // edición de una respuesta ya enviada (si el anfitrión lo permite)
   const [rEditable, setREditable] = useState(false);
   const [rActual, setRActual] = useState<any>(null);
@@ -216,7 +218,7 @@ export default function BodaClient({ slug }: { slug: string }) {
       (checklist de quiénes asisten, incluido el +1); si nombró a su
       acompañante, se guarda en el primer slot vacío que haya marcado. */
   async function handleRsvpLink() {
-    if (!rInv || !rYo || !rsvpForm.asistencia) return;
+    if (!rInv || !rYo || !rsvpForm.asistencia || sinQuienes) return;
     const asistencia = rsvpForm.asistencia;
     setRsvpSubmitting(true);
     try {
@@ -831,7 +833,8 @@ export default function BodaClient({ slug }: { slug: string }) {
                   )}
                   {rsvpForm.asistencia === "si" && <div style={{ marginBottom: 12 }}><input value={rsvpForm.restricciones} onChange={(e) => setRsvpForm((p) => ({ ...p, restricciones: e.target.value }))} placeholder="Restricciones alimentarias (opcional)" style={inpStyle} /></div>}
                   <textarea value={rsvpForm.mensaje} onChange={(e) => setRsvpForm((p) => ({ ...p, mensaje: e.target.value }))} placeholder={`Mensaje para ${anfitrionTxt} (opcional)`} style={{ ...inpStyle, minHeight: 64, resize: "vertical", marginBottom: 14 }} />
-                  <button onClick={handleRsvpLink} disabled={!rsvpForm.asistencia || rsvpSubmitting} className="rbtn" style={{ opacity: !rsvpForm.asistencia ? 0.5 : 1 }}>{rsvpSubmitting ? (rEditando ? "Guardando..." : "Enviando...") : rEditando ? "Guardar cambios" : "Enviar respuesta"}</button>
+                  {sinQuienes && <div style={{ fontSize: 12, color: "#b23a1c", textAlign: "center", marginBottom: 10 }}>Marca al menos a una persona que asistirá.</div>}
+                  <button onClick={handleRsvpLink} disabled={!rsvpForm.asistencia || rsvpSubmitting || sinQuienes} className="rbtn" style={{ opacity: !rsvpForm.asistencia || sinQuienes ? 0.5 : 1 }}>{rsvpSubmitting ? (rEditando ? "Guardando..." : "Enviando...") : rEditando ? "Guardar cambios" : "Enviar respuesta"}</button>
                 </div>
               )}
             </div>

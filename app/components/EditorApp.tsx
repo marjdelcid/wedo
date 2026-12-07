@@ -15,6 +15,7 @@ import { elegirPareja, setEventoActivoId } from "../lib/eventoActivo";
 import { TIPOGRAFIAS } from "../lib/tipografias";
 import { generarDisenoIA, DisenoIAError, type DisenoIA } from "../lib/disenoIA";
 import { featureEnabled } from "../lib/featureFlags";
+import { personasRsvp } from "../lib/rsvpConteo";
 import DisenoIAPreview from "./DisenoIAPreview";
 import "../app-ui.css";
 import "../onboarding-tipos.css"; // spinner .ob-ia-spin del diseñador IA
@@ -406,6 +407,11 @@ export default function EditorApp({ initialPane = "diseno" }: { initialPane?: Pa
     setConfGuardando(true);
     const miembros = confGuest.miembros || [];
     const seleccion = asistencia === "si" ? miembros.filter((m: any) => confSel[m.token]) : [];
+    if (asistencia === "si" && miembros.length > 0 && seleccion.length === 0) {
+      setConfGuardando(false);
+      alert("Marca al menos a una persona que asistirá.");
+      return;
+    }
     const asistentes = seleccion.map((m: any) => m.nombre || "Acompañante");
     const acompanantes = Math.max(0, asistentes.length - 1);
     const previa = rsvps.find((r: any) => r.invitado_id === confGuest.id);
@@ -684,7 +690,7 @@ export default function EditorApp({ initialPane = "diseno" }: { initialPane?: Pa
   const totalAsientos = invitados.reduce((s, i) => s + (i.asientos || 1), 0);
   const confSi = rsvps.filter((r) => r.asistencia === "si").length;
   const confNo = rsvps.filter((r) => r.asistencia === "no").length;
-  const asientosConf = rsvps.filter((r) => r.asistencia === "si").reduce((s, r) => s + (r.acompanantes || 0) + 1, 0);
+  const asientosConf = rsvps.filter((r) => r.asistencia === "si").reduce((s, r) => s + personasRsvp(r, invitados.find((i) => i.id === r.invitado_id)), 0);
   const grupos: Record<string, any[]> = {};
   const gq = guestQ.trim().toLowerCase();
   const rsvpDe = (i: any) => rsvps.find((r: any) => r.invitado_id === i.id);
@@ -1425,7 +1431,7 @@ export default function EditorApp({ initialPane = "diseno" }: { initialPane?: Pa
                             <div className="gi" style={{ background: rsvp?.asistencia === "si" ? "var(--lime)" : rsvp?.asistencia === "no" ? "var(--coral)" : "var(--peri)" }}>{inv.nombre.charAt(0).toUpperCase()}</div>
                             <div style={{ flex: 1, minWidth: 0 }}>
                               <div className="gn">{inv.nombre}</div>
-                              <div className="gm">{inv.asientos} {inv.asientos === 1 ? "asiento" : "asientos"}{rsvp ? ` · ${(rsvp.acompanantes || 0) + 1} confirman` : " · pendiente"}</div>
+                              <div className="gm">{inv.asientos} {inv.asientos === 1 ? "asiento" : "asientos"}{rsvp ? (rsvp.asistencia === "si" ? ` · ${personasRsvp(rsvp, inv)} confirman` : " · no asistirán") : " · pendiente"}</div>
                               {Array.isArray(inv.miembros) && inv.miembros.length > 1 && (() => {
                                 const nombrados = inv.miembros.filter((m: any) => m.nombre).map((m: any) => m.nombre);
                                 const sinNombre = inv.miembros.length - nombrados.length;

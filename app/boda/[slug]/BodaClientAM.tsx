@@ -444,6 +444,8 @@ export default function BodaClientAM({ slug }: { slug: string }) {
   const [rYo, setRYo] = useState<any>(null);
   const [rMas1, setRMas1] = useState("");
   const [rQuienes, setRQuienes] = useState<Record<string, boolean>>({});
+  // grupo que dice "sí" sin marcar a nadie: el servidor lo rechaza
+  const sinQuienes = rAsis === "si" && (rInv?.miembros || []).length > 1 && !Object.values(rQuienes).some(Boolean);
 
   // indicador de scroll móvil: posición/tamaño del pulgar según el scroll de la pantalla activa
   const [railTop, setRailTop] = useState(0);
@@ -563,7 +565,7 @@ export default function BodaClientAM({ slug }: { slug: string }) {
       (checklist de quiénes asisten, incluido el +1); si nombró a su
       acompañante, se guarda en el primer slot vacío que haya marcado. */
   async function submitRsvpLink() {
-    if (!rInv || !rYo || !rAsis) return;
+    if (!rInv || !rYo || !rAsis || sinQuienes) return;
     setRSending(true);
     try {
       const res = await fetch("/api/rsvp", {
@@ -912,7 +914,8 @@ export default function BodaClientAM({ slug }: { slug: string }) {
                         <input className="rinput" value={rRestr} onChange={e => setRRestr(e.target.value)} placeholder="Restricciones alimentarias (opcional)…" />
                       )}
                       <textarea className="rinput" value={rMsg} onChange={e => setRMsg(e.target.value)} placeholder="Un mensaje para los novios (opcional)…" />
-                      <button className="btn night-btn" onClick={submitRsvpLink} disabled={!rAsis || rSending}>
+                      {sinQuienes && <p className="rerr">Marca al menos a una persona que asistirá.</p>}
+                      <button className="btn night-btn" onClick={submitRsvpLink} disabled={!rAsis || rSending || sinQuienes}>
                         {rSending ? "Enviando…" : "Enviar respuesta"}
                       </button>
                     </>
