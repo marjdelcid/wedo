@@ -716,14 +716,20 @@ export default function Dashboard() {
                         >
                           {initials(c.nombre_invitado, 1)}
                         </div>
-                        <div>
+                        <div style={{ minWidth: 0, flex: 1 }}>
                           <div className="who">
                             {c.nombre_invitado || "Anónimo"}
+                            {(c.mensaje || "").trim() && <span style={{ marginLeft: 6, fontSize: 12 }}>💬</span>}
                           </div>
                           <div className="meta">
                             {fundName ? `${fundName} · ` : ""}
                             {hace(c.created_at)}
                           </div>
+                          {(c.mensaje || "").trim() && (
+                            <div style={{ margin: "4px 0 6px", fontStyle: "italic", fontSize: 13.5, lineHeight: 1.6, color: "var(--ink-soft)", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
+                              “{c.mensaje.trim()}”
+                            </div>
+                          )}
                           <span className="state-chip sc-ok">
                             <span className="d" />
                             Recibido
