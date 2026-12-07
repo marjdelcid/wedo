@@ -12,7 +12,8 @@ const REDIRECT_HOSTS = new Set([
 
 export async function middleware(request: NextRequest) {
   const host = request.headers.get("host") || "";
-  if (REDIRECT_HOSTS.has(host)) {
+  // los crons de Vercel no siguen redirecciones
+  if (REDIRECT_HOSTS.has(host) && !request.nextUrl.pathname.startsWith("/api/cron/")) {
     const url = new URL(request.url);
     url.protocol = "https:";
     url.host = "wedo.gifts";
